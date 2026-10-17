@@ -2081,9 +2081,94 @@ NFD + recomposition; composition starters include decomposition pieces;
 terminator slot sizing; greedy hex escapes; exhaustive oracle; test the
 evaluation path with held-out data before the long run).
 
+## 20 — NT passage-constrained analysis (the CSNTM layer)
+
+Shipped `python/morpheus_toolkit/passage.py`, the `morpheus-toolkit align` CLI,
+and `python/tests/test_passage.py` (10 tests; suite 115). A transcription is
+located in a base text the caller supplies (MorphGNT directory or file, or any
+plain UTF-8 text — nothing MorphGNT-derived is committed) and every difference
+is classed: `equal`, `orthographic` (abbreviation / elision / crasis /
+run-together), `partial`, `substantive`, `lacuna`, `extra`. JSONL records carry
+the base ref, both readings, passage confidence, and a restored form; the
+variants TSV lists every non-equal row (manuscript, base, ref, class, subclass,
+restored). Analyses run on the restored forms. Below `--min-confidence`
+(default 0.6) the command exits 2 without aligning; a broken base exits 1.
+
+**Design.** Identification: k-gram votes (k=8) over the base, peaks clustered,
+each cluster anchored at its **vote peak** (leftmost on ties) and verified with
+a letter-ratio window; ratios within 0.02 of the best defer to the vote count,
+because difflib's greedy ratio is not a maximum matching (a rival offset edged
+out the true one by 0.001). Alignment: token-level Needleman–Wunsch with
+**affine (Gotoh) gaps** (open −1.5, extend −0.5); similarity tiers equal +3,
+orthographic/elision/nomen sacrum +2, prefix completion +1, same-onset ≈ 0,
+else −2. Affine gaps are what break the trailing-repeated-function-word
+plateaus (dittography, δέ) that a linear gap tied on. At exact corner ties the
+traceback prefers a gap over a pair, and a final pair anchored past a long
+break is re-anchored on the first base token after the break unless the far
+token is a genuinely better match — otherwise a page ending in a substantive
+variant reports the edition's following context as omitted (one light trial
+produced 24 spurious lacuna records this way; now 0). Nomina sacra match a
+shipped table plus the base token's lemma. Scriptio continua: letter-level
+ownership by k-gram votes + ratio check, a boundary repair pass that moves ≤2
+letters across single-run token boundaries when piece quality improves, and
+unclaimed base letters between claimed runs reported as lacunae.
+
+**Evaluation** — `scripts/passage_eval.py` (committed; reads MorphGNT at
+`$MORPHGNT_DIR` at run time, writes nothing derived): 42 synthetic uncial pages
+(170 tokens each, letters only) in three damage conditions, seed 20.
+
+- Identification: 41/42 anchored inside the source passage. Light 10 exact +
+  4 deeper in-page (letter-level damage smears the vote stream; the anchor is
+  the longest clean run, and the window's ±150/200-letter margins cover the
+  page); heavy 3 + 10 + 1 elsewhere (a 10-token fragment of a liturgical
+  formula that also occurs verbatim elsewhere in the NT); continua 7 + 7. Mark
+  pages against synoptic parallels: 15/15 correct book, 0 confusion.
+  Scrambled letter streams refused 8/8; no refusals on real pages at 0.6
+  (mean confidences 0.951 / 0.883 / 0.927).
+- Classes vs injected truth: light exact on 1,841 equal / 103 orthographic /
+  196 partial / 19 substantive, lacunae 41/41, dittography 22/22; heavy
+  1,484 / 213 / 333 of 335 (2 read as orthographic) / 42 of 44 (2 flagged as
+  extra), lacunae 91/99 (8 omissions at page edges fall below the reporting
+  threshold by construction), dittography 38/45. Safety in both: **0
+  substantive variants hidden as equal/orthographic/partial**; 0 untouched
+  words flagged substantive/extra.
+- Continua: 1,842/1,854 untouched words class-correct (12 over-flag); of the
+  417 injected variants 76% keep the exact class and **100% are flagged by
+  some record — 0 silent** (116 forms have a piece boundary one letter off,
+  which moves the label to a neighbour); 11/1,854 untouched words flagged.
+- Morphological payoff (`ignore_accents`, adaptive tables pinned off, one
+  table both sides): as-is 78.5% → restored 92.1% top-1 accent-insensitive
+  lemma (light, n=2,159); 70.7% → 92.5% (heavy, n=2,076); 90.4% restored
+  (continua, n=2,267). Substantive variants are analysed as the manuscript
+  wrote them: 17/19, 37/42, 21/38 top-1 (a merged continua piece is only as
+  good as its boundaries).
+
+**Honesty (carried, per the round's do-not-claim list).** Pages are synthetic:
+no real transcription with a checked licence was available, and P.Oxy./Sanders
+1935 stayed out of committed files. Nomina sacra are matched by the shipped
+table (in-table forms injected). The prototype's 11/11 completions and 10/10
+flags are not evaluation numbers; 62.5% → 90.3% is superseded and must not be
+cited (that column substituted the edition for injected variants). John 1–3
+bare 74.0% vs accented 93.2% (n=1,913) remains the uncial gap — not this
+round's number. The docs now describe the aligner as shipped:
+`docs/csntm-morphology-demo.md` (page-level section), `docs/csntm-outreach.md`
+(synthetic-only label), `python/README.md` (CLI reference). A CSNTM sample
+remains a follow-up, not the first email.
+
+Lessons: difflib's ratio is greedy — anchor passages on k-gram vote peaks and
+use ratios for confidence only; affine beats linear gaps on trailing function
+words; at corner ties gap-first keeps the span at the real page end; a final
+pair after a long break is context anchoring, not a variant position;
+letter-level ownership needs a boundary repair pass and span-based scoring
+(boundary shifts flag a neighbour, they never go silent); a global model tweak
+(a chain bonus) traded four wrong pairs and several missed omissions for a
+tail artifact — the local, conditional rule fixed it with every other metric
+intact.
+
 ## Carried forward
 
-- **Round 13.2**: send the CSNTM email (user action; draft ready).
+- **Round 13.2**: send the CSNTM email (user action; draft revised 2026-10-17
+  for the shipped aligner).
 - **Numeral-candidate rule** for covered-misanalyzed numerals (~274 tokens,
   ~+0.75pp) — own round, false-positive audit required (κέ/τ/abbreviations).
 - **Context/homograph ranking** (the +3.1pp ceiling): the audit's families

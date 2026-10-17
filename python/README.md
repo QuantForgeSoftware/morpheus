@@ -12,6 +12,9 @@ this package makes it usable on arbitrary Greek texts:
   context). Morpheus sorts candidates alphabetically by lemma, which puts the
   wrong reading first surprisingly often (e.g. `θεοῦ` → the verb θεάομαι).
 - **Tokenization** — splits raw Greek text into tokens.
+- **Passage alignment** — `morpheus-toolkit align` locates a transcription in a
+  base edition (MorphGNT or plain text), classes every difference, and restores
+  the edition's readings for analysis; scriptio continua supported.
 - **Alignment** — uses the engine's `-q` delimiter so misses stay in position.
 - **Case handling** — Greek input is normalized to lowercase beta code before it
   reaches the analyzer (which only matches lowercase), so corpus-style uppercase
@@ -51,6 +54,49 @@ scripts/analyze_corpus.py ../apostolic-fathers/data/morph/*.txt \
 ```
 
 The Apostolic Fathers (Greek, 63,222 tokens) come out at **98.4% analyzed**.
+
+### Passage alignment (`align`)
+
+`align` locates a transcription of a manuscript page inside a base edition
+(MorphGNT directory or file, or any plain UTF-8 text) and classes every
+difference. This is the layer for bare uncial pages: instead of feeding damaged
+forms to the analyzer as dictionary words, the aligner restores the edition's
+readings wherever the letters agree.
+
+```bash
+.venv/bin/morpheus-toolkit align page.txt --base-text /path/to/morphgnt/ \
+    --json page.jsonl --variants variants.tsv
+
+# scriptio continua: no word spaces in the transcript; boundaries come from the base
+.venv/bin/morpheus-toolkit align page.txt --base-text /path/to/morphgnt/ --continua
+```
+
+Every token is classed `equal`, `orthographic` (subclasses `abbreviation`,
+`elision`, `crasis`, `run-together`), `partial`, `substantive`, `lacuna`, or
+`extra`. The JSONL carries the aligned base reference, both readings, and a
+restored form: the edition's reading for equal/orthographic/partial/lacuna, the
+manuscript's own reading for substantive/extra/crasis. Analyses run on the
+restored forms, so diacritics are recovered wherever the letters agree — and a
+substantive variant is always analysed as the manuscript wrote it, never
+silently replaced by the edition. `--variants out.tsv` lists every non-equal
+row (manuscript, base, ref, class, subclass, restored). Below
+`--min-confidence` (default 0.6) the command exits 2 without aligning; an
+unloadable base text exits 1.
+
+Options: `--base-format {auto,morphgnt,text}`, `--k` (k-gram length for
+identification, default 8), `--ignore-accents`, `--no-analysis`, `--profile`,
+`--sample`, `--jobs`.
+
+Measured on 42 synthetic uncial pages cut from MorphGNT (light / heavy /
+scriptio continua damage): 41/42 anchored in the right passage, scrambled text
+refused 8/8, and in the text modes every equal and orthographic token was
+classified exactly right (light 1,841 equal / 103 orthographic / 19 of 19
+substantive; heavy 1,484 / 213 / 42 of 44 — two flagged as extra) — with **0
+substantive variants hidden as equal/orthographic/partial**. Restored analysis
+lifted accent-insensitive lemmas from 78.5% → 92.1% (light) and 70.7% → 92.5%
+(heavy). Synthetic only — no real transcription was available with a checked
+licence. Harness:
+`scripts/passage_eval.py`.
 
 ## Python
 

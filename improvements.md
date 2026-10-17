@@ -500,6 +500,36 @@ the papyri table and `--numerals`; Round 17 → Round 18):
   shipped, carried with the next step being *features* (the audit's
   function-word homograph families) rather than model capacity.
 
+## Round 20 additions (2026-10-17): NT passage alignment (the CSNTM layer)
+
+A new capability rather than a corpus-accuracy change: `morpheus-toolkit align`
+locates a transcription in a caller-supplied base text, classes every
+difference (equal / orthographic / partial / substantive / lacuna / extra),
+restores the edition's readings where the letters agree, and analyses the
+restored forms — a substantive variant is analysed exactly as the manuscript
+wrote it, never replaced by the edition.
+
+- **Restoration payoff** (42 synthetic uncial pages cut from MorphGNT; light /
+  heavy / scriptio continua damage; `ignore_accents`, adaptive tables pinned
+  off so both sides use one table): as-is 78.5% → **restored 92.1%** top-1
+  accent-insensitive lemma on light pages (n=2,159); 70.7% → **92.5%** on
+  heavy (n=2,076); **90.4%** restored on continua (n=2,267). The restored
+  column keeps injected variants as written, so it is a floor for this design
+  — not the prototype's inflated 62.5% → 90.3%.
+- **Safety**: across all conditions, **0 substantive variants were reported as
+  equal/orthographic/partial**; 0 untouched words were flagged substantive or
+  extra in the text modes (11/1,854 in continua). Every injected orthographic,
+  partial, and substantive form in continua was flagged by some record — none
+  went silent (a boundary shift moves the label to a neighbour instead).
+- **Operational**: identification anchors 41/42 pages in the right passage
+  (the miss is a 10-token formula that occurs verbatim elsewhere); Mark pages
+  avoid synoptic confusion 15/15; scrambled text refuses 8/8; the confidence
+  gate refuses nothing on the healthy synthetic pages.
+- **Caveat**: synthetic pages only — no real transcription with a checked
+  licence was available; nomina sacra are matched by the shipped table. The
+  harness is committed (`scripts/passage_eval.py`) and reads MorphGNT at
+  `$MORPHGNT_DIR`; nothing derived is written into the repo.
+
 ## Bottom line
 
 - **Coverage**: ~94% of tokens analyzable at the fork's best → **~99% now**, and
@@ -516,6 +546,11 @@ the papyri table and `--numerals`; Round 17 → Round 18):
   column; the gate's variant-aware comparison is flat by construction) and the
   retrained model a further **+0.3** learned there, while POS agreement gains
   **+0.2 to +1.5** on every gate corpus.
+- **Passage alignment (Round 20)**: on synthetic uncial pages, aligning to a
+  base text and restoring its readings lifts bare-text lemmatization from
+  78.5/70.7% to **92.1/92.5%** (light/heavy), with no substantive variant
+  silently replaced (0 hidden) and every continua variant flagged by some
+  record. Synthetic-only, and not a CSNTM-page result.
 
 ## Caveats
 

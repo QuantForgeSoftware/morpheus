@@ -2,8 +2,9 @@
 
 *A one-page proposal for the Center for the Study of New Testament Manuscripts.
 Prepared 2026-10-15; numbers refreshed 2026-10-16; claims corrected the same day
-after re-measuring bare uncial input. Demo below uses public-domain Greek only;
-no CSNTM data is used or included.*
+after re-measuring bare uncial input; page alignment added 2026-10-17 (synthetic
+pages, measured). Demo below uses public-domain Greek only; no CSNTM data is
+used or included.*
 
 ## What it is
 **Morpheus** is an Ancient Greek morphological analyzer from the Perseus/Perseids
@@ -30,10 +31,12 @@ it into *searchable, comparable* text:
 
 - **Lemma/parse search** across all transcriptions — "show every form of λόγος", or
   "every 3rd-plural aorist imperative".
-- **Collation support (intended, not shipped):** compare lemma+parse rather than
-  raw strings, so a morphological difference is distinguishable from an
-  orthographic one. That comparison is only as good as the parse — on bare
-  uncial text it is not, yet.
+- **Page alignment (shipped):** `morpheus-toolkit align` locates a transcription
+  in a base edition and classes every difference — equal, orthographic
+  (abbreviation, elision, crasis), partial, substantive, lacuna, extra — then
+  analyses the restored forms. Lemma+parse comparison is thus separated from
+  orthographic noise, and a substantive variant is reported, never silently
+  replaced.
 - **Conventions that match NT scholarship**: MorphGNT-style codes and **Strong's numbers**
   (SBLGNT lemma mapping) for cross-referencing apparatus and lexica.
 - **Practical scale**: Unicode in / JSONL out, parallel jobs, per-reading **confidence**
@@ -80,17 +83,54 @@ flag the form is a miss; recovery then proposes εἰ (0.49), which is also wron
 but at least not a lone 1.0.
 
 Restoring the edition's diacritics where the letters agree closes that gap (the
-John 1–3 pair above: 74% → the low 90s). A prototype does this by aligning a
-bare page to a base text, and it is meant to *report* letter disagreements as
-candidate variants rather than silently correct them. **Not shipped**, and not
-yet measured on a full real transcription. Worth a conversation; not a claim
-that the current toolkit is a drop-in for HTR output.
+John 1–3 pair above: 74.0% → 93.2%). The shipped aligner (`morpheus-toolkit
+align`) does this: it locates the page in a base text (MorphGNT or any plain
+UTF-8 edition), restores each token's attested reading from the edition, and
+*reports* every letter disagreement as a classed variant rather than silently
+correcting it. Measured on synthetic pages only so far — not yet on a real
+transcription, and still not a claim that the toolkit is a drop-in for HTR
+output.
+
+## Page-level alignment, measured (synthetic)
+42 synthetic uncial pages cut from MorphGNT (170 tokens each; letters only, no
+accents or breathings), damaged in three controlled conditions — **light** and
+**heavy** (truncated forms, itacisms, movable nu, nomina sacra, substantive
+swaps, omissions, dittography) and **scriptio continua** (no word division;
+boundaries come from the edition). The edition is the aligner's base text only;
+nothing MorphGNT-derived is committed. Harness: `scripts/passage_eval.py`.
+
+- **Identification:** 41/42 pages anchored inside their source passage (light
+  10/14 within ±40 letters, the rest deeper inside the page where the vote peak
+  is strongest); scrambled letter streams refused 8/8; Mark pages forced against
+  their synoptic parallels: 15/15 correct book, 0 confusion.
+- **Classes vs injected truth:** light and heavy: every equal, orthographic and
+  substantive token classified exactly right (light 1,841 / 103 / 19 of 19;
+  heavy 1,484 / 213 / 42 of 44 — two flagged as extra); lacunae 41/41 (light)
+  and 91/99 (heavy: 8 omissions at the page edge fall below the reporting
+  threshold by construction); dittography 22/22 and 38/45.
+- **Scriptio continua:** 1,842/1,854 untouched words stay equal; of the 417
+  injected variants 76% keep the exact class and **100% are flagged by some
+  record — none silent** (116 forms have a piece boundary one letter off, which
+  moves the label to a neighbour).
+- **Safety:** no substantive variant was ever reported as equal/orthographic/
+  partial (0 hidden); untouched words flagged as substantive/extra: 0 in text
+  modes, 11/1,854 in continua.
+- **Morphological payoff** (`--ignore-accents`, adaptive tables off): as-is
+  78.5% → restored 92.1% top-1 accent-insensitive lemma on light pages
+  (n=2,159); 70.7% → 92.5% on heavy (n=2,076); 90.4% on continua (n=2,267).
+  Substantive variants are analysed as the manuscript wrote them (17/19, 37/42,
+  21/38 top-1 — a merged piece can only be as good as its boundaries).
 
 ## Try it
 ```bash
 scripts/build.sh                                   # build the analyzer -> bin/cruncher
 python3 -m venv .venv && .venv/bin/pip install -e python/ pytest
 .venv/bin/morpheus-toolkit analyze transcript.txt --json out.jsonl
+# locate a page in a base edition, restore readings, list the variants:
+.venv/bin/morpheus-toolkit align transcript.txt --base-text morphgnt/ \
+    --json page.jsonl --variants variants.tsv
+# for a scriptio continua page, word boundaries come from the base:
+.venv/bin/morpheus-toolkit align transcript.txt --base-text morphgnt/ --continua
 # --ignore-accents is not a fix for bare uncial text; see above (εν → εἰμί at 1.0)
 .venv/bin/morpheus-toolkit analyze transcript.txt --ignore-accents --jobs 4
 ```

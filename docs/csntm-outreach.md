@@ -1,10 +1,12 @@
-# CSNTM outreach email — draft (revised 2026-10-16, after the AI-project page)
+# CSNTM outreach email — draft (revised 2026-10-17, after Round 20 shipped the aligner)
 
 *Draft for the user to send. Sending is still Round 13.2 (user action). This
 revision matches their published objectives and the Kraken/CSNTM-access notes
-below. Attach or link [`docs/csntm-morphology-demo.md`](csntm-morphology-demo.md).
-Keep the tone: offer, not pitch; the only ask is a routing question. Do not
-ask for images in this email.*
+below. The aligner is shipped now; its page numbers are synthetic-only — keep
+that label when editing. Attach or link
+[`docs/csntm-morphology-demo.md`](csntm-morphology-demo.md). Keep the tone:
+offer, not pitch; the only ask is a routing question. Do not ask for images in
+this email.*
 
 ---
 
@@ -30,9 +32,9 @@ A short summary:
 - **Why it fits a transcription pipeline.** Lemma/parse search across
   transcriptions ("every form of λόγος", "every 3rd-plural aorist imperative");
   MorphGNT-style codes and Strong's numbers for apparatus/lexica
-  cross-referencing. Collation by lemma+parse, and per-reading confidence, are
-  only as good as the parse — see the bare-page failure below; confidence does
-  not catch it.
+  cross-referencing. Collation sits on alignment to a base text (below), and
+  per-reading confidence is only as good as the parse — see the bare-page
+  failure below; confidence does not catch it.
 - **Measured accuracy — three tasks, not one number.** Accented critical text
   (SBLGNT): 94.6% exact / 94.7% accent-insensitive top-1 lemma. That is not
   manuscript performance. Fully bare text (no accents, no breathings) is the
@@ -47,12 +49,19 @@ A short summary:
   and, as the only candidate, reports confidence 1.0 — not ἐν. `ἐν` is ἐν at
   0.99. Confidence does not catch this.
 - **Where this meets your two objectives.** Verse-indexing, once a page has any
-  readable letters, is alignment to a base text. A prototype does that against
-  the SBLGNT and refuses a weak match. It is not shipped, and it has not been
-  run on your images. The reader itself is your project. Morphology sits on
-  whatever transcription that reader produces. A model trained to match a
-  critical edition will fill lacunae from memory and hide variants; we would
-  rather flag the disagreement than correct it.
+  readable letters, is alignment to a base text. That aligner now ships
+  (`morpheus-toolkit align`): it locates the page, restores the edition's
+  diacritics where the letters agree, and reports every disagreement as a
+  classed variant (equal / orthographic / partial / substantive / lacuna /
+  extra) instead of correcting it. On 42 synthetic uncial pages (light, heavy,
+  scriptio continua damage) it anchored 41/42 in the right passage, refused
+  scrambled text 8/8, and never once reported a substantive variant as an
+  orthographic match; restored forms lifted accent-insensitive lemmatization
+  from 78.5% to 92.1% (light) and 70.7% to 92.5% (heavy). Synthetic only — it
+  has not been run on your images. The reader itself is your project.
+  Morphology sits on whatever transcription that reader produces. A model
+  trained to match a critical edition will fill lacunae from memory and hide
+  variants; we would rather flag the disagreement than correct it.
 
 **The one question:** is lemmatization / morphological tagging on CSNTM's
 transcription roadmap? If so, this is a local morphology layer we can wire to
@@ -67,6 +76,7 @@ worked example, JSONL shapes, and reproduction steps:
 scripts/build.sh
 python3 -m venv .venv && .venv/bin/pip install -e python/ pytest
 .venv/bin/morpheus-toolkit analyze transcript.txt --json out.jsonl
+.venv/bin/morpheus-toolkit align transcript.txt --base-text morphgnt/ --variants variants.tsv
 ```
 
 Thank you for the work your team does making these manuscripts accessible.
@@ -85,8 +95,9 @@ Best regards,
   data.
 - If they reply about uncial text: do **not** offer `--ignore-accents` plus
   confidence as the fix. That flag is what turns bare `εν` into εἰμί at 1.0.
-  Offer the measured gap (74% vs the accented sample) and the prototype as
-  prototype.
+  Offer the aligner (shipped; measured on synthetic pages only), the measured
+  gap (74% vs the accented sample), and the demo doc's page-level numbers,
+  labeled synthetic.
 - Do not "improve" the 74% figure into the SBLGNT 94.6% gate, or cite PapyGreek
   as NT-papyrus accuracy, in a later edit.
 - Log the send date + outcome here (Round 13.2 closes when the email is out).
@@ -100,7 +111,7 @@ Their published project is two jobs, and only one of them is ours:
 
 1. **Index ~500,000 images by Scripture reference** (their example is John
    3:16). That is passage alignment once any letters are readable. Round 20's
-   prototype is the relevant piece. It does not read a photograph.
+   aligner is the relevant piece. It does not read a photograph.
 2. **Train a reader** on about 56,000 already-transcribed pages paired with
    their high-resolution images. That is HTR. We should not offer to do it
    for them in email 1, and we should not pretend a morphology toolkit is that

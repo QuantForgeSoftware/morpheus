@@ -17,6 +17,7 @@ from .api import Morpheus, TokenResult
 from .beta import from_beta, to_beta
 from .learned import LearnedRanker, load_default_model
 from .morphgnt import parsing_code, pos_code
+from .passage import Alignment, BaseText, align, load_base_text
 from .ranking import Ranker
 from .runner import MorpheusRunner
 from .strongs import strongs_for
@@ -24,14 +25,18 @@ from .tagger import PosTagger
 from .tokenize import tokenize
 
 __all__ = [
+    "Alignment",
     "Analysis",
+    "BaseText",
     "LearnedRanker",
     "Morpheus",
     "MorpheusRunner",
     "PosTagger",
     "Ranker",
     "TokenResult",
+    "align",
     "from_beta",
+    "load_base_text",
     "load_default_model",
     "parse_perseus_analyses",
     "parsing_code",

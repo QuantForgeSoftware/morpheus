@@ -602,3 +602,43 @@ Rules for future sessions in this repo, captured after corrections and mistakes.
   model (weights, feature index, held-out numbers all equal) proved the training
   pipeline unchanged and the environment deterministic — and would have caught an
   accidental data or feature drift before it reached a model file.
+
+## Round 20 (2026-10-17)
+
+- **Greedy string ratios are hints, not scores — anchor on counting signals.** difflib's
+  `SequenceMatcher.ratio` is not a maximum matching: at a true passage start it matched
+  713 letters while a +43-letter-shifted start matched 732 (ratio 0.9216 vs 0.9227), so
+  ratio-first identification picks the shifted offset. k-gram votes (k=8) put the true
+  offset first by 103 to 26. Take the vote peak inside a cluster, use ratios for
+  confidence, and let ratios within 0.02 defer to vote counts.
+- **Linear gap penalties tie exactly where affine gaps don't.** With a flat gap cost,
+  pairing a repeated trailing function word at its first vs last occurrence is exactly
+  equal (2 openings = 1 pair + opening + extension at this scoring), so the traceback
+  wanders. Affine (Gotoh) gaps — open −1.5, extend −0.5 — make the wrong arrangement
+  strictly worse; that is what unstuck the dittography/δέ plateaus.
+- **A pair reaching past a long break into the margin is context anchoring, not a
+  variant position.** A page ending in a substantive variant beat the near-token
+  pairing (same-onset 0.0 vs unrelated −2) and anchored on a token ~100 letters into
+  the edition's following context, reporting everything between as omissions (24
+  spurious lacuna records in one trial). Fixed in two parts: gap-first at exact corner
+  ties, then a *local* tail rule — when the pair consuming the last transcript token
+  sits past a long break, re-anchor it on the first base token after the break unless
+  the far token is genuinely better (≥ 2.0).
+- **A global scoring tweak for a local artifact costs more than it fixes.** A +2 chain
+  bonus (pair directly following a pair) removed the 24 spurious records but also
+  produced four wrong-class records on untouched words and missed more real omissions
+  (heavy matched lacunae 91 → 87). The conditional tail rule fixed the artifact with
+  every other metric unchanged.
+- **Letter-level ownership needs a repair pass, and its outcomes must be scored by
+  span.** Assigning each transcript letter to a base letter (k-gram votes + ratio)
+  leaves displaced boundaries around damaged words; a pass that moves ≤2 letters across
+  single boundaries when piece quality improves cleared them. Scoring token class by
+  exact text lookup then miscounts: score over the records covering each written form's
+  letter span — boundary shifts are flags on a neighbour (79/156 orthographic forms
+  flagged-other), not silent failures (0 silent).
+- **Attribute evaluation gold the way the scorer attributes predictions.** The continua
+  payoff bucket looked up gold by base-token letters (`setdefault`), comparing a
+  restored *manuscript* word against the *base* token's lemma — 1/56 for substantive
+  items. Attributing each written item to its best-covering record, as the class
+  scoring already did, made the bucket meaningful (21/38). An evaluation-harness
+  attribution bug is the same class of bug as a model's.
