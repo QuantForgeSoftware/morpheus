@@ -596,3 +596,53 @@ AGLDT_DIR=/path/to/agldt/v2.1/Greek/texts PROIEL_DIR=/path/to/greek-nt.conll \
 
 (`--no-learned --no-adaptive --no-recovery` reproduces the old frequency-only default; `--no-gate`
 skips the threshold comparison for such diagnostic runs.)
+
+
+## PROIEL readiness engineering — 2026-11-02 checkpoint
+
+These changes improve correctness and annotation-loss prevention; they do not
+measure new annotation accuracy, human throughput or accepted gold/silver.
+Both original and development checkouts pass **978 Python tests / 863 PROIEL tests**,
+including the real pinned CLI and recorded synthetic editor proof. The completed
+record is in [completed.md](completed.md#proiel-readiness-engineering--2026-11-02-checkpoint);
+active approval/editor/pilot/scale-out gates remain in todo.md and the PROIEL plan.
+
+- Canonical allocation precedes filtering: all 2,710 pilot IDs/attributes match
+  full-source identities. Persistent locked reservations, historical migration
+  and typed accepted lineage preserve new/retired IDs without reuse or fork mixing.
+- Graph validation catches disconnected cycles and protects virtual-root/empty/
+  secondary-edge semantics. Source-bound CoNLL-U/native imports preserve metadata,
+  reject unsupported edits and publish atomically under cooperative source locks.
+- Strict builds and all-token seed provenance bind raw/code/schema/output hashes.
+  Fresh actual full/pilot builds and XSD/CLI/manifest/sidecar verification pass;
+  canonical XML/editing views are unchanged. Raw-input/store namespace poisoning,
+  physical/case aliases, forged multi-source views and resealed invalid baselines fail.
+- Capped proposal stores enforce exact changed scope/workload, ownership, current
+  approval guards and complete recovery audits before HEAD advances. Observed
+  edit histories and ID-only lineage reports preserve evidence without certifying
+  actors, linguistic sidecar compatibility or tiers. Actual sidecar rebinding stays open.
+- Independent surface/graph/uncertainty diagnostics expose missingness instead of
+  false perfection. Draft overlap packs, tier-link checks and declared activity
+  timing prepare human work without manufacturing annotation or independence.
+- Public CoNLL-U/CoNLL-X projections document losses separately from editing. The
+  tested editor API bridge needs explicit root decisions; UI/native/provenance
+  acceptance remains open. Constructed fixtures and mapping/input evidence prepare
+  domain/legal review without substituting for it.
+
+Full-size synthetic split→V insertion→native acceptance preserves 137,554 surface
+tokens, adds one empty and replays three versions offline; the pinned CLI and
+latest original lineage CLI pass. Performance remains a scale-out constraint:
+native-only format2 v8 inspection was 12.01s/about868MiB peak; typed format3 v3
+inspection was 66.59s/about896MiB peak. A separate transaction-local audit reuse
+observed 34.92s under uncontrolled parallel load; see [scale evidence](docs/proiel-store-scale.md)
+for exact code hashes and limits. A later exact accepted-proof reuse removes
+duplicate reconstruction for approved bytes within the same lock: fresh-process
+inspection observed 32.52s before / 21.26s after on the same store. Every actual
+payload is rehashed; pending/rejected reconstruction and full version/lineage
+replay remain costs. These are single observations, not controlled general gains.
+No persistent cache or weakened recovery checks was introduced.
+
+No source was staged/committed, pushed or sent through CI. No human annotation,
+qualification, manual/tokenization approval, training-input clearance, output
+license or gold/silver certification is inferred. All detailed temporary checkpoint
+notes are retained in development-copy tmp/improvements-checkpoint-history.md.

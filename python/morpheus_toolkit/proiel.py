@@ -28,7 +28,7 @@ import re
 import subprocess
 import unicodedata
 import xml.etree.ElementTree as ET
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import datetime, timezone
 from typing import Dict, Iterable, Iterator, List, Optional, Sequence, Tuple
 
@@ -137,6 +137,7 @@ class MorphToken:
     word: str
     normalized: str
     lemma: str
+    canonical_id: Optional[int] = None
 
     @property
     def form(self) -> str:
@@ -158,6 +159,8 @@ class Sentence:
     book: Book
     chapter: int
     tokens: List[MorphToken]
+    canonical_id: Optional[int] = None
+    canonical_div_id: Optional[int] = None
 
     @property
     def title(self) -> str:
@@ -200,6 +203,7 @@ def read_morphgnt(path: str) -> Iterator[MorphToken]:
 
 def read_morphgnt_dir(directory: str) -> Iterator[MorphToken]:
     """Read all ``*-morphgnt.txt`` files in a directory, in canonical order."""
+    ordinal = 0
     for code in sorted(BOOKS):
         matches = [
             name
@@ -207,7 +211,10 @@ def read_morphgnt_dir(directory: str) -> Iterator[MorphToken]:
             if name.startswith(f"{code}-") and name.endswith("-morphgnt.txt")
         ]
         for name in sorted(matches):
-            yield from read_morphgnt(os.path.join(directory, name))
+            for token in read_morphgnt(os.path.join(directory, name)):
+                if token.form:
+                    ordinal += 1
+                yield replace(token, canonical_id=ordinal if token.form else None)
 
 
 def segment_sentences(
@@ -226,12 +233,17 @@ def segment_sentences(
     sentences: List[Sentence] = []
     current: List[MorphToken] = []
     current_key: Optional[Tuple[str, int]] = None
+    token_ordinal = 0
+    div_ordinal = 0
 
     def flush() -> None:
         nonlocal current
         if current:
             sentences.append(
-                Sentence(book=current[0].book, chapter=current[0].chapter, tokens=current)
+                Sentence(
+                    book=current[0].book, chapter=current[0].chapter, tokens=current,
+                    canonical_id=len(sentences) + 1, canonical_div_id=div_ordinal,
+                )
             )
             current = []
 
@@ -246,7 +258,13 @@ def segment_sentences(
             != (current[-1].book.code, current[-1].chapter, current[-1].verse)
         ):
             flush()
+        if key != current_key:
+            div_ordinal += 1
         current_key = key
+        if token.form:
+            token_ordinal += 1
+            if token.canonical_id is None:
+                token = replace(token, canonical_id=token_ordinal)
         current.append(token)
         if mode == "punctuation" and _SENTENCE_END.search(strip_editorial(token.text)):
             flush()
@@ -480,6 +498,8 @@ INFORMATION_STATUSES: Sequence[Tuple[str, str]] = (
 
 VALID_POS = {tag for tag, _ in PARTS_OF_SPEECH}
 VALID_RELATIONS = {tag for tag, *_ in RELATIONS}
+PRIMARY_RELATIONS = {tag for tag, _, primary, _ in RELATIONS if primary}
+SECONDARY_RELATIONS = {tag for tag, _, _, secondary in RELATIONS if secondary}
 VALID_INFO = {tag for tag, _ in INFORMATION_STATUSES}
 VALID_MORPH = {field: {tag for tag, _ in values} for field, values in MORPHOLOGY_FIELDS}
 
@@ -570,7 +590,12 @@ def build_source(
     export_time: Optional[str] = None,
     source_date: Optional[str] = None,
 ) -> dict:
-    """Write ``sentences`` as a PROIEL XML 2.1 source and return counts."""
+    """Write PROIEL XML, retaining IDs allocated by full-corpus segmentation.
+
+    Segment the entire versioned input before selecting passages. These initial
+    IDs remain stable for slices and rebuilds of that input/segmentation version;
+    boundary edits and input revisions require a separate persistent registry.
+    """
     if not sentences:
         raise ValueError("no sentences to write")
     root = ET.Element(
@@ -603,21 +628,27 @@ def build_source(
     counts = {"divs": 0, "sentences": 0, "tokens": 0, "empty": 0}
     current_key: Optional[Tuple[str, int]] = None
     current_div: Optional[ET.Element] = None
+    allocated_sentences: set[int] = set()
+    allocated_tokens: set[int] = set()
 
     for sentence in sentences:
         key = (sentence.book.code, sentence.chapter)
         if key != current_key:
             div_id += 1
-            current_div = ET.SubElement(source, "div", {"id": str(div_id)})
+            current_div = ET.SubElement(source, "div", {"id": str(sentence.canonical_div_id or div_id)})
             ET.SubElement(current_div, "title").text = sentence.title
             counts["divs"] += 1
             current_key = key
         assert current_div is not None
         sentence_id += 1
+        sid = sentence.canonical_id or sentence_id
+        if sid in allocated_sentences:
+            raise ValueError(f"duplicate canonical sentence id {sid}")
+        allocated_sentences.add(sid)
         sent_el = ET.SubElement(
             current_div,
             "sentence",
-            {"id": str(sentence_id), "status": status},
+            {"id": str(sid), "status": status},
         )
         counts["sentences"] += 1
         for token in sentence.tokens:
@@ -625,8 +656,12 @@ def build_source(
             if not form:
                 continue
             token_id += 1
+            tid = token.canonical_id or token_id
+            if tid in allocated_tokens:
+                raise ValueError(f"duplicate canonical token id {tid}")
+            allocated_tokens.add(tid)
             attrs = {
-                "id": str(token_id),
+                "id": str(tid),
                 "form": form,
                 "lemma": strip_editorial(token.lemma),
                 "part-of-speech": map_pos(token),
@@ -656,8 +691,8 @@ def _xml_validate(path: str, xsd_path: str) -> Optional[str]:
             capture_output=True,
             text=True,
         )
-    except FileNotFoundError:
-        return None
+    except OSError as exc:
+        return f"cannot run xmllint: {exc}"
     if proc.returncode != 0:
         return (proc.stderr or proc.stdout).strip()
     return None
@@ -674,10 +709,21 @@ def validate_source(path: str, xsd_path: Optional[str] = None) -> List[str]:
         root = ET.parse(path).getroot()
     except ET.ParseError as exc:
         return [f"XML parse error: {exc}"]
+    except OSError as exc:
+        return [f"cannot read XML: {exc}"]
 
     if root.tag != "proiel":
         errors.append(f"root element is {root.tag!r}, expected 'proiel'")
         return errors
+    parents = {child: parent for parent in root.iter() for child in parent}
+    expected_parents = {"div": "source", "sentence": "div", "token": "sentence"}
+    for node in root.iter():
+        if node.tag == "source" and parents.get(node) is not root:
+            errors.append("source outside root/direct source hierarchy")
+        elif node.tag in expected_parents and (
+            parents.get(node) is None or parents[node].tag != expected_parents[node.tag]
+        ):
+            errors.append(f"{node.tag} outside supported direct source/div/sentence/token hierarchy")
     version = root.get("schema-version")
     if version not in {"2.0", "2.1", "3.0"}:
         errors.append(f"unsupported schema-version {version!r}")
@@ -686,8 +732,14 @@ def validate_source(path: str, xsd_path: Optional[str] = None) -> List[str]:
     if not sources:
         errors.append("no source elements")
 
+    source_ids = set()
     for source in sources:
         source_id = source.get("id") or "<no-id>"
+        if not source.get("id"):
+            errors.append("source missing id")
+        if source_id in source_ids:
+            errors.append(f"duplicate source id {source_id}")
+        source_ids.add(source_id)
         if not source.get("language"):
             errors.append(f"source {source_id}: missing language")
         for required in ("title", "citation-part"):
@@ -698,6 +750,8 @@ def validate_source(path: str, xsd_path: Optional[str] = None) -> List[str]:
         token_ids = set()
         for div in source.findall("div"):
             div_id = div.get("id")
+            if div_id is None or re.fullmatch(r"[0-9]+", div_id) is None:
+                errors.append(f"source {source_id}: div has missing or non-numeric id {div_id!r}")
             if div_id is not None:
                 if div_id in div_ids:
                     errors.append(f"source {source_id}: duplicate div id {div_id}")
@@ -706,6 +760,8 @@ def validate_source(path: str, xsd_path: Optional[str] = None) -> List[str]:
                 errors.append(f"source {source_id}: div {div_id} missing title")
             for sentence in div.findall("sentence"):
                 sid = sentence.get("id")
+                if sid is None or re.fullmatch(r"[0-9]+", sid) is None:
+                    errors.append(f"source {source_id}: sentence has missing or non-numeric id {sid!r}")
                 if sid is not None:
                     if sid in sentence_ids:
                         errors.append(f"source {source_id}: duplicate sentence id {sid}")
@@ -713,52 +769,93 @@ def validate_source(path: str, xsd_path: Optional[str] = None) -> List[str]:
                 status = sentence.get("status")
                 if status not in {None, "unannotated", "annotated", "reviewed"}:
                     errors.append(f"source {source_id}: sentence {sid} bad status {status!r}")
+                if not sentence.findall("token"):
+                    errors.append(f"source {source_id}: sentence {sid} has no tokens")
                 heads = []
                 for token in sentence.findall("token"):
                     tid = token.get("id")
+                    if tid is None or re.fullmatch(r"[0-9]+", tid) is None:
+                        errors.append(f"source {source_id}: token has missing or non-numeric id {tid!r}")
                     if tid is not None:
                         if tid in token_ids:
                             errors.append(f"source {source_id}: duplicate token id {tid}")
                         token_ids.add(tid)
+                    empty_sort = token.get("empty-token-sort")
+                    if empty_sort is not None and empty_sort not in {"P", "V", "C"}:
+                        errors.append(f"source {source_id}: token {tid} bad empty-token-sort {empty_sort!r}")
                     form = token.get("form")
+                    if form is not None and empty_sort is not None:
+                        errors.append(f"source {source_id}: token {tid} has both form and empty-token-sort")
+                    if form is not None and (not form.strip() or not any(ch.isalnum() for ch in form)):
+                        errors.append(f"source {source_id}: token {tid} has empty or punctuation-only form")
                     if form is None and token.get("empty-token-sort") is None:
                         errors.append(f"source {source_id}: token {tid} has neither form nor empty-token-sort")
-                    if form is not None:
-                        if not token.get("lemma"):
-                            errors.append(f"source {source_id}: token {tid} missing lemma")
+                    if form is not None and not (token.get("lemma") or "").strip():
+                        errors.append(f"source {source_id}: token {tid} missing lemma")
+                    elif "lemma" in token.attrib and not token.get("lemma", "").strip():
+                        errors.append(f"source {source_id}: token {tid} empty lemma")
+                    if form is not None or "part-of-speech" in token.attrib:
                         pos = token.get("part-of-speech")
                         if pos not in VALID_POS:
                             errors.append(f"source {source_id}: token {tid} bad POS {pos!r}")
+                    if form is not None or "morphology" in token.attrib:
                         morph = token.get("morphology") or ""
                         if len(morph) != 10:
                             errors.append(f"source {source_id}: token {tid} morphology length {len(morph)} != 10")
                         else:
                             for index, (field, _) in enumerate(MORPHOLOGY_FIELDS):
                                 if morph[index] != "-" and morph[index] not in VALID_MORPH[field]:
-                                    errors.append(
-                                        f"source {source_id}: token {tid} bad {field} {morph[index]!r}"
-                                    )
-                        if not token.get("citation-part"):
-                            errors.append(f"source {source_id}: token {tid} missing citation-part")
+                                    errors.append(f"source {source_id}: token {tid} bad {field} {morph[index]!r}")
+                    if form is not None and not token.get("citation-part"):
+                        errors.append(f"source {source_id}: token {tid} missing citation-part")
+                    for child in token:
+                        if child.tag != "slash":
+                            errors.append(f"source {source_id}: token {tid} unsupported child {child.tag!r}")
                     head = token.get("head-id")
                     relation = token.get("relation")
                     if status in {"annotated", "reviewed"}:
                         if not relation:
                             errors.append(f"source {source_id}: token {tid} missing relation")
-                        elif relation not in VALID_RELATIONS:
+                        elif relation not in PRIMARY_RELATIONS:
                             errors.append(f"source {source_id}: token {tid} bad relation {relation!r}")
                         if head is not None:
-                            if not head.isdigit():
+                            if re.fullmatch(r"[0-9]+", head) is None:
                                 errors.append(f"source {source_id}: token {tid} non-numeric head {head!r}")
                             else:
-                                heads.append((tid, int(head)))
-                        info = token.get("information-status")
-                        if info is not None and info not in VALID_INFO:
-                            errors.append(f"source {source_id}: token {tid} bad information-status {info!r}")
+                                heads.append((tid, head))
                     elif head is not None or relation is not None:
                         errors.append(f"source {source_id}: unannotated token {tid} has head/relation")
+                    info = token.get("information-status")
+                    if info is not None and info not in VALID_INFO:
+                        errors.append(f"source {source_id}: token {tid} bad information-status {info!r}")
+                    secondary_seen = set()
+                    for slash in token.findall("slash"):
+                        if (set(slash.attrib) != {"target-id", "relation"} or len(slash)
+                                or (slash.text and slash.text.strip())
+                                or (slash.tail and slash.tail.strip())):
+                            errors.append(f"source {source_id}: token {tid} malformed secondary edge")
+                        target = slash.get("target-id")
+                        secondary_relation = slash.get("relation")
+                        if status not in {"annotated", "reviewed"}:
+                            errors.append(f"source {source_id}: unannotated token {tid} has secondary edge")
+                        if target not in {other.get("id") for other in sentence.findall("token")}:
+                            errors.append(f"source {source_id}: token {tid} secondary target {target!r} not in sentence")
+                        if target == tid:
+                            errors.append(f"source {source_id}: token {tid} has self secondary edge")
+                        if secondary_relation not in SECONDARY_RELATIONS:
+                            errors.append(f"source {source_id}: token {tid} bad secondary relation {secondary_relation!r}")
+                        edge = (target, secondary_relation)
+                        if edge in secondary_seen:
+                            errors.append(f"source {source_id}: token {tid} duplicate secondary edge {edge}")
+                        secondary_seen.add(edge)
                 if status in {"annotated", "reviewed"}:
                     errors.extend(_graph_errors(source_id, sid, sentence, heads))
+
+        # Information-status antecedents are source-local and may cross sentences.
+        for token in source.findall(".//token"):
+            antecedent = token.get("antecedent-id")
+            if antecedent is not None and (re.fullmatch(r"[0-9]+", antecedent) is None or antecedent not in token_ids):
+                errors.append(f"source {source_id}: token {token.get('id')} unknown antecedent-id {antecedent!r}")
 
     if xsd_path:
         schema_error = _xml_validate(path, xsd_path)
@@ -767,27 +864,34 @@ def validate_source(path: str, xsd_path: Optional[str] = None) -> List[str]:
     return errors
 
 
-def _graph_errors(source_id: str, sid: Optional[str], sentence: ET.Element, heads: List[Tuple[str, int]]) -> List[str]:
+def _graph_errors(
+    source_id: str, sid: Optional[str], sentence: ET.Element,
+    heads: List[Tuple[Optional[str], str]],
+) -> List[str]:
+    """Every primary head chain must terminate at the implicit virtual root.
+
+    Several tokens may attach directly to that root (absent head-id). Secondary
+    edges are checked separately and do not participate in primary cycle checks.
+    """
     errors: List[str] = []
-    tokens = sentence.findall("token")
-    ids = {token.get("id") for token in tokens}
-    roots = [token.get("id") for token in tokens if token.get("head-id") is None]
-    if len(roots) != 1:
-        errors.append(f"source {source_id}: sentence {sid} has {len(roots)} roots, expected 1")
-    for tid, head in heads:
-        if str(head) not in ids:
-            errors.append(f"source {source_id}: sentence {sid} token {tid} head {head} not in sentence")
-    # Detect cycles by walking each head chain.
+    ids = {token.get("id") for token in sentence.findall("token")}
     parent = {tid: head for tid, head in heads if tid is not None}
+    for tid, head in heads:
+        if head not in ids:
+            errors.append(f"source {source_id}: sentence {sid} token {tid} head {head} not in sentence")
+    # Keep identity types consistent throughout the walk. Mark completed paths
+    # to avoid quadratic traversal on long (or malicious) chains.
+    finished: set[str] = set()
     for start in parent:
-        seen = set()
-        node: Optional[int] = int(start)
-        while node is not None and node in parent:
-            if node in seen:
+        path: set[str] = set()
+        node = start
+        while node in parent and node not in finished:
+            if node in path:
                 errors.append(f"source {source_id}: sentence {sid} cycle at token {node}")
                 break
-            seen.add(node)
-            node = parent.get(str(node))
+            path.add(node)
+            node = parent[node]
+        finished.update(path)
     return errors
 
 

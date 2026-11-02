@@ -172,3 +172,34 @@ gaps from one-off damage, add only generic entries justified by **public** lexic
 content. Requires an explicit user decision first.
 
 _Remembered; the safe subset is Round 12._
+
+
+# PROIEL continuation — active gates
+
+The completed engineering checkpoint is in [completed.md](completed.md#proiel-readiness-engineering--2026-11-02-checkpoint).
+The authorized window ends **14:24 America/Chicago (20:24 UTC)**; stop implementation
+and the heartbeat at that cutoff and report verified results. Overall pilot
+readiness remains open in [docs/proiel-gnt-plan.md](docs/proiel-gnt-plan.md).
+
+- [ ] Domain-review/freeze the manual, mapping-rule origins, tokenization/crasis and empty-token/P policies (P1).
+- [ ] Select an editor and demonstrate UI/native/secondary-node/provenance acceptance (P1.8/P2.7); browser tools blocked the synthetic UI attempt.
+- [ ] Obtain input/training approvals and the output-license decision; no engineering hash or seed evidence supplies them (P0.4–P0.6).
+- [ ] Freeze pilot/split/sampling/IAA protocols and qualify/book actual independent annotators/adjudication; measure real aided/unaided effort (P3).
+- [ ] Support approved annotated/cross-div boundary changes and actual external-sidecar rebinding/global namespace coordination (P2.3–P2.5).
+- [ ] Implement reviewed runtime isolation/resource scheduling and resolve measured repeated typed-history replay cost before scale-out (P2.10/P4).
+- [ ] Re-evaluate improvements.md and migrate completed items whenever this continuation round closes.
+
+Verified checkpoint: **978 Python tests / 863 PROIEL tests** in both checkouts.
+Same-lock accepted-proof reuse is verified; actual payload rehashing, rejected/
+pending reconstruction, recovery and final candidate checks remain intact.
+Fresh original full/pilot builds, manifests, XSD/CLI checks and all-token seed
+provenance pass with canonical bytes unchanged; full-size synthetic typed history
+and ID-only lineage inspection also pass. No human annotation or approvals were
+created. Source counts remain 137,554/2,710; pilot/splits remain draft and tiers bronze.
+
+Writable development copy: /Users/johnbaima/Documents/ChatGPT/Morpheus/tmp/proiel-work.
+Original checkout: /Users/johnbaima/Code/morpheus. Preserve existing staged changes;
+use development-copy tmp/last-integrated-hashes.json for guarded synchronization.
+Both isolated CLI runtimes and retained evidence are in development-copy tmp/;
+original actual seed evidence is tmp/proiel-window-final/verification.json.
+Current operational status is development-copy tmp/work-window-status.json.

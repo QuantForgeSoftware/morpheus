@@ -1,12 +1,16 @@
-# PROIEL GNT annotation guidelines — v0
+# PROIEL GNT annotation guidelines — v0.1
 
-**Status:** v0 (2026-11-02), pilot draft  
-**Target:** PROIEL XML 2.1, source `sblgnt`  
-**Schema:** [`proiel-gnt-schema.md`](proiel-gnt-schema.md)  
+**Status:** v0.1 (2026-11-02), corrected draft; domain approval pending\
+**Target:** PROIEL XML 2.1, source `sblgnt`\
+**Schema:** [`proiel-gnt-schema.md`](proiel-gnt-schema.md)\
 **Plan:** [`proiel-gnt-plan.md`](proiel-gnt-plan.md)
 
-These are working guidelines for the 2–3 week pilot. They are intentionally
-short; the pilot's disagreement log is expected to produce v1.
+These are proposed rules for the pilot after its entry gate passes. The domain
+lead must approve the rules and worked examples before independent annotation.
+This revision corrects the earlier structural rules; it does not freeze the
+manual or establish linguistic acceptance. The official online guide is itself
+a partial transfer of an older manual, so unresolved cases go to adjudication.
+No PROIEL treebank token data or annotated examples are reproduced here.
 
 ---
 
@@ -16,10 +20,10 @@ For every sentence:
 
 1. **Sentence boundary** — a syntactic unit, not a verse.
 2. **Tokens** — SBLGNT forms; punctuation is presentation, not a token.
-3. **Dependency structure** — one head per token except the root; PROIEL
-   relations.
-4. **Empty tokens** — pro-drop subjects, null verbs, null conjunctions where
-   needed.
+3. **Dependency structure** — one primary parent per token, including an
+   implicit virtual root; required secondary edges are a separate layer.
+4. **Empty tokens** — null verbs/conjunctions when required; routine pro-drop
+   subject insertion is disabled pending the policy decision in §5.
 5. **Information status** — PROIEL inventory; optional if pilot IAA is low.
 6. **Lemma/POS/morphology** — seeded by MorphGNT; corrected where the mapping
    is wrong.
@@ -42,8 +46,10 @@ the committed treebank.
 - Coordinated main clauses may stay in one sentence if the coordination is
   tight; split when the clauses are independently punctuated.
 
-**Pilot rule:** if unsure, keep the larger unit and flag it. Boundary changes are
-cheaper than re-annotating a wrong head.
+**Pilot rule:** flag uncertainty before assigning annotation batches. Approve
+boundaries before independent overlap annotation; later splits/merges require
+new sentence identities, an ancestry record, and revalidation. A chapter batch
+is a work allocation, not a requirement to break syntax at the chapter boundary.
 
 ---
 
@@ -66,76 +72,125 @@ Use the PROIEL 2.1 relations. The short working definitions:
 
 | Relation | Use |
 |---|---|
-| `pred` | predicate of the clause; the root token normally carries this |
+| `pred` | predication; interpreted together with the governing construction |
 | `sub` | subject |
 | `obj` | direct object |
 | `obl` | oblique argument |
 | `adv` | adverbial modifier |
 | `atr` | attributive modifier |
 | `apos` | apposition |
-| `aux` | auxiliary, article, particle, copula support |
+| `aux` | grammatical support; do not use as the default for a copula |
 | `comp` | complement (including clausal complement) |
 | `xobj` | open objective complement |
 | `xadv` | open adverbial complement |
 | `narg` | adnominal argument |
-| `nonsub` | non-subject when a finer relation is not needed |
+| `arg` | unresolved object versus oblique argument |
+| `nonsub` | unresolved object/oblique/adverbial; record the uncertainty |
 | `per` | peripheral oblique/adverbial |
 | `ag` | agent (especially with passives) |
 | `part` | partitive |
-| `pid` | predicate identity |
 | `rel` | apposition or attribute (use sparingly; prefer `atr`/`apos`) |
 | `voc` | vocative |
 | `parpred` | parenthetical predication |
 | `expl` | expletive |
-| `xsub` | external subject |
 
-Rules:
+### 4.1 Structural corrections
 
-- Exactly one root per sentence; the root has no `head-id` (or use a null root
-  token if the model requires it).
-- Every other token has one primary `head-id`.
-- Do not put punctuation in the graph.
-- Prefer the simplest relation that is true. Do not invent subtypes.
-- Articles/determiners normally attach to their head noun with `aux` or `atr`
-  following PROIEL practice; be consistent within the pilot.
-- Copula: the predicate nominal is `pred`/`comp`; the copula is `aux` unless the
-  construction requires otherwise.
-- Participles: `adv` for adverbial, `atr` for attributive, `comp`/`xobj` for
-  complement, `pred` for predicate.
-- Infinitives: `comp`/`xobj`/`xadv` by function; do not use `obj` for a clausal
-  complement.
-- Relative clauses: `atr` or `rel` on the relative pronoun, with the clause
-  attached to the antecedent.
-- Coordination: the default PROIEL 2.1 relation inventory in our annotation
-  block does **not** contain `conj`. Follow the PROIEL practice: coordinated
-  nominals are usually chained with `apos`, with the conjunction attached by
-  `aux`/`apos`; coordinated clauses use the relation that matches their
-  function. Document the pattern in the pilot disagreement log.
-- Do not use an undefined relation. If the pilot concludes that `conj` is
-  necessary, add it to the annotation block, document the extension in the
-  release notes, and update the validator before using it.
+- **Virtual root:** omit `head-id` for direct dependents; allow several.
+  Their relations are `pred`, `parpred`, or `voc`.
+  [Sentence boundaries](https://dev.syntacticus.org/annotation-guide/#sentence-boundaries).
+- **Coordination:** the conjunction heads ordinary coordination; conjuncts
+  and conjunction retain the phrase's grammatical function.
+  [Coordination](https://dev.syntacticus.org/annotation-guide/#coordination).
+- **Relatives:** attach the clause verb to its antecedent (`atr` restrictive,
+  `apos` nonrestrictive, `rel` unresolved); the relative word has its internal role.
+  [Relative clauses](https://dev.syntacticus.org/annotation-guide/#relative-clauses).
+- **Copulas:** the verb heads the clause; its predicative complement is `xobj`.
+  [Predicative complements](https://dev.syntacticus.org/annotation-guide/#predicative-complements).
+- **Slashes:** `xobj`/`xadv` need a subject link, directly or inherited.
+  With pro-drop this can target the governing verb.
+  [Open functions](https://dev.syntacticus.org/annotation-guide/#open-functions-xadv-and-xobj).
+- **Ellipsis:** missing verbs/conjunctions use empty nodes; omitted nominal
+  arguments do not routinely receive nodes.
+  [Gapping](https://dev.syntacticus.org/annotation-guide/#gapping),
+  [Empty nodes](https://dev.syntacticus.org/annotation-guide/#empty-nodes).
+
+### 4.2 Project representation and review
+
+Use lowercase XML labels. Primary parents must be in the same sentence and
+acyclic; every chain must reach the implicit virtual root. Keep punctuation in
+presentation fields. A primary relation must be enabled as primary in the
+annotation inventory; `xsub` and `pid` are secondary-only.
+
+Store each secondary edge under its originating token:
+`<slash target-id="..." relation="..."/>`. Direction matters: the origin is
+the additional governor; the target supplies the missing dependent. Preserve
+these edges through editing. A failed semantic check is a review flag even if
+the XML passes the XSD. The local validator checks references and label classes;
+it does not yet enforce every construction-specific slash requirement.
+
+Use the official [Slash notation](https://dev.syntacticus.org/annotation-guide/#slash-notation)
+section for shared arguments and predicate identity. Obtain domain approval for
+`pid` direction, inherited slashes, and coordination scope before freezing the
+manual. Do not use a generic apposition chain for coordination or put a
+relative-clause modifier label on the relative pronoun.
+
+### 4.3 Independently constructed examples — provisional
+
+These classroom sentences and analyses were constructed for this project.
+They are not copied from a PROIEL corpus and are **not gold annotations**.
+A qualified reviewer must approve them; IDs are local explanatory numbers.
+`ROOT` denotes an omitted XML `head-id`, not a serialized token.
+
+| Case and token numbering | Primary edges (`dependent → head : relation`) | Secondary edges (`origin → target : relation`) |
+|---|---|---|
+| A. Δάμων¹ καὶ² Νικίας³ τρέχουσιν⁴ — “Damon and Nicias run” | `1→2:sub`, `3→2:sub`, `2→4:sub`, `4→ROOT:pred` | none |
+| B. Δάμων¹ ὃς² τρέχει³ γράφει⁴ — “Damon who runs writes” (restrictive reading) | `1→4:sub`, `2→3:sub`, `3→1:atr`, `4→ROOT:pred` | none |
+| C. Δάμων¹ σοφός² ἐστιν³ — “Damon is wise” | `1→3:sub`, `2→3:xobj`, `3→ROOT:pred` | `2→1:xsub` |
+| D. Δάμων¹ σοφός² [∅V]³ — same copular reading without an overt verb | `1→3:sub`, `2→3:xobj`, `3→ROOT:pred` | `2→1:xsub` |
+| E. Δάμον¹, χαῖρε² — “Damon, rejoice” | `1→ROOT:voc`, `2→ROOT:pred` | none; no inserted subject |
+
+Example C's secondary XML is a child of token 2:
+
+```xml
+<slash target-id="1" relation="xsub" />
+```
+
+Example D's token 3 has `empty-token-sort="V"` and no `form`. Its root
+attachment still omits `head-id`. Example E deliberately demonstrates two
+virtual-root dependents. Case B does not settle nonrestrictive or headless
+relative readings. Additional reviewed fixtures are required for `pid`,
+shared arguments, null conjunctions, complex coordination, and `xadv`.
 
 ---
 
 ## 5. Empty tokens
 
-Use empty tokens only when the relation needs a node:
+**Proposed pilot policy:** allow `V` for missing verbs and `C` for null
+conjunctions when justified by the approved analysis. Do not routinely insert
+`P` subjects after every subjectless finite verb. The XSD's ability to encode
+`P` is not evidence that this is the official syntactic policy. This resolves
+the earlier draft's overbroad insertion rule; domain approval remains open.
+See the official [Empty nodes](https://dev.syntacticus.org/annotation-guide/#empty-nodes)
+and [Gapping](https://dev.syntacticus.org/annotation-guide/#gapping) sections.
 
-- **Pro-drop subject (`P`)** — a finite verb with no overt subject. Add an empty
-  token before the verb, relation `sub`.
-- **Null verb (`V`)** — ellipsis where a predicate is understood but absent.
-- **Null conjunction (`C`)** — asyndetic coordination where the relation needs a
-  conjunction node.
+Project requirements:
 
-Rules:
-
-- Empty tokens have `id`, `citation-part`, `head-id`, `relation`, and optional
-  `information-status`; no form/lemma/POS/morphology.
-- Do not add a pro-drop subject if the subject is expressed by a nominative
-  token, even if it is a pronoun.
-- Do not add empty tokens for stylistic zero anaphora that has no syntactic
-  role.
-- Record the policy in the release notes; the pilot measures the rate.
+- Record each insertion's construction, reason, origin sentence, allocated ID,
+  review decision, and placement in the authoritative XML order.
+- An empty token has `id`, `empty-token-sort`, and a primary `relation`;
+  `head-id` is present only for a non-root attachment. Preserve citation/context
+  in the XML or sidecar. Omit `form`; do not fabricate a surface word or lemma.
+- Allocate new IDs centrally, outside the surface-token range. Workers do not
+  invent counters. Preserve existing IDs on rebuilds and edits.
+- Preserve every empty node and its primary/secondary edges through the chosen
+  exchange. An unsupported empty-node edit must be rejected explicitly.
+- If the domain lead elects to add `P` subjects, document that project extension,
+  its eligibility rule, its effect on slashes, and measurement denominators.
+  Do not mix insertion policies across workers or compare their counts as IAA.
+- Before freezing, approve fixtures for gapping, null copulas, and asyndeton.
+  Measure insertion rates per eligible construction, with surface-token counts
+  kept separate from counts including empties.
 
 ---
 
@@ -185,42 +240,72 @@ syntax-only and defer this layer.
 
 ## 8. Annotation workflow
 
-1. Pre-annotate with the parser/AI baseline.
-2. Annotator corrects sentence boundaries, heads, relations, empty tokens,
-   information status.
-3. Reviewer checks a sample and all low-confidence sentences.
-4. Adjudication meeting resolves disagreements; guidelines are updated.
-5. The sentence is marked `reviewed` only after adjudication.
+The quality tiers and frozen split manifest in the [plan](proiel-gnt-plan.md#3-what-done-means)
+control acceptance. XML status alone is not a quality tier.
+
+1. **Independent overlap:** two qualified humans annotate the same frozen
+   text/boundaries/manual without each other's decisions or parser/AI syntax
+   and information-status suggestions. Preserve both submissions and timing
+   before scoring or adjudication. Only adjudicated qualifying layers are gold.
+2. **Assisted work:** outside the independent overlap, parser/AI proposals may
+   seed correction. A qualified human checks every sentence and every enabled
+   layer; automatic proposals remain bronze until that work is complete.
+3. **Silver audit:** a second reviewer independently annotates the frozen
+   random audit sample; adjudicate discrepancies and apply the plan's audit
+   acceptance/rework policy. Sampling does not replace the first full review.
+4. **Integration:** validate IDs, input version, editable layers, graph and
+   provenance before accepting a batch. Rejected imports do not promote status.
+5. **Adjudication:** resolve disagreements with the domain lead; record rule
+   changes and affected passages. Protect untouched test labels from tuning.
 
 Provenance:
 
-- `annotated-by` / `reviewed-by` on the sentence.
-- Sidecar JSONL for token-level source/confidence:
-  `{"token_id": ..., "source": "human|parser|llm|mapping", "confidence": ...}`.
-- Never label parser/AI output `reviewed` without human review.
+- Preserve `annotated-by` / `reviewed-by` and dates on the sentence.
+- Keep field-level edit history in the sidecar: source/version checksum,
+  token/sentence IDs, old/new values, worker, model/prompt/config hashes,
+  confidence, reviewer decision, and batch identity.
+- Record quality tier per sentence and enabled layer in the manifest.
+- Never label parser/AI output `reviewed` without the required human review.
 
 ---
 
 ## 9. Pilot-specific rules
 
 - Annotate Mark 1, Romans 1, 1 John 1, 2 Peter 1, Revelation 1, James 1.
-- Double-annotate Mark 1:1–20 and Romans 1:1–15.
-- Use `info_unannotatable` freely; do not guess.
+- Retain Mark 1:1–20 and Romans 1:1–15 as the core overlap and add whole
+  passage blocks from the other four chapters. Freeze the exact independent
+  overlap (target 900–1,200 surface tokens), splits and IDs in the manifest.
+- Record information-status uncertainty and its reason; distinguish an
+  adjudicated unannotatable case from work that is still undecided.
 - If a construction is not covered, write it in the disagreement log with the
   verse and the proposed rule.
-- Do not change the schema mid-pilot unless the change is required for
-  validation; record every change.
+- A manual/schema change invalidates affected measurements until the frozen
+  comparison protocol specifies reannotation or exclusion. Record every change.
 
 ---
 
 ## 10. Quality gates
 
 - `proiel validate` / `scripts/validate_proiel_gnt.py`: zero errors.
-- Syntax IAA: Krippendorff's α ≥ 0.70 on heads/relations.
-- Information-status IAA: α ≥ 0.60; otherwise defer.
+- Syntax IAA: provisional UAA ≥ 0.90 and LAA ≥ 0.85, using the plan's frozen
+  alignment and denominator rules. Report head/label agreement and counts
+  separately. Do not apply nominal α to numeric head IDs.
+- Information-status IAA: nominal α ≥ 0.60 and substantive labels on ≥ 90%
+  of frozen eligible units; otherwise defer.
 - Sentence-boundary F1: ≥ 0.90 against adjudicated gold.
 - Morphology correction rate: ≤ 15%.
-- Throughput: ≥ 100 tokens/hour (syntax + info), ≥ 150 (syntax only).
+- Throughput: measure accepted surface tokens per total human hour, including
+  correction, review, adjudication, imports and rework. The plan's throughput
+  targets are provisional planning gates, not achieved performance.
 
 If a gate fails, revise the guideline/tool and repeat the relevant pilot slice
 before scaling.
+
+
+## 11. Approval record still required
+
+Before freezing v1, obtain the domain lead's dated approval of the examples,
+empty-node policy, root-level labels, secondary-edge rules, articles,
+participles/infinitives, and information-status definitions. The concise table
+in §4 is an index, not a complete decision procedure. Do not treat the existing
+morphology agreement baseline as validation of any syntactic rule.

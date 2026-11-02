@@ -60,3 +60,6 @@ build/
 !**/README.md
 !CODE_OF_CONDUCT.md
 !**/CODE_OF_CONDUCT.md
+
+# Cooperative PROIEL editor locks (persistent inode for flock).
+*.proiel.lock

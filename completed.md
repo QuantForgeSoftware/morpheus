@@ -2177,3 +2177,110 @@ intact.
 - **B3 toolkit switch-over** (use `-u` in the runner; keep `to_beta` for the
   API `beta` field) — parity is proven, decision deferred.
 - Ατ (gold 1300, decimal lemma) remains a documented PG numeral residual.
+
+
+# PROIEL readiness engineering — 2026-11-02 checkpoint
+
+Engineering verified as of **20:00 UTC**, within the authorized work window
+ending **14:24 America/Chicago (20:24 UTC)**. The overall PROIEL annotation plan
+and pilot entry gate remain open. No human annotation, qualification, linguistic
+approval, training/input clearance or output-license decision is inferred.
+
+## Completed engineering
+
+- [x] Repair graph/identity validation, canonical pilot/full IDs and audited historical migration.
+- [x] Add a persistent locked reservation registry and namespace membership checks.
+- [x] Make CoNLL-U/native imports source-bound, metadata-preserving, atomic and cooperatively locked.
+- [x] Add unannotated same-div split/merge and explicit V/C insertion proposal bundles with ancestry/receipts.
+- [x] Pin a working CLI environment; execute a clean bootstrap and full/pilot/native/migration validation.
+- [x] Build independent scoring, empty/secondary diagnostics and explicit-cluster uncertainty diagnostics.
+- [x] Create broad mapping-review queues, unfrozen pilot selection and isolated draft overlap task packs.
+- [x] Validate strict tier evidence structure without certifying human identities, independence or gold.
+- [x] Add a capped typed proposal store, immutable decisions/versions and recovery audit checks.
+- [x] Verify structural bundles read-only and archive exact allocation proofs/retired-ID lineage for offline accepted-version replay.
+- [x] Add declared activity timing with paused intervals and separate actor kinds; no human sessions started.
+- [x] Verify all 27 actual MorphGNT seed files against upstream aaed91e57c8e4a8dc9a2383e129ca5e75fe6393d metadata.
+- [x] Add strict build manifests and read-only verification without changing canonical XML.
+- [x] Record every seed token's unreviewed raw/mapping provenance; preserve exact observed accepted-version histories.
+- [x] Publish separate CoNLL-U/CoNLL-X views with losses and selected-sentence editing export.
+- [x] Prove a bounded synthetic editor path, fail closed on normalized roots and bridge only explicit root choices; stop the local server.
+- [x] Prepare constructed linguistic fixtures/review questions and a complete local workflow runbook.
+- [x] Measure synthetic full-sized store scaling without weakening validation.
+- [x] Update plan/schema/input evidence and improvements with measured results and explicit limitations.
+- [x] Add a guarded accepted-lineage report for canonical-ID sidecar joins, without automatic rebinding or tier promotion; reject semantically invalid resealed genesis data.
+- [x] Re-evaluate improvements.md and migrate this completed engineering record; retain unresolved gates in todo.md.
+
+## Verification and measured limits
+
+Both the writable development copy and synchronized original checkout pass
+**976 Python tests / 861 PROIEL tests**, with the real pinned external CLI and
+recorded synthetic editor proof enabled. Existing staged/index changes were
+preserved; no commit, push or CI was run. Guarded synchronization compared retained
+original hashes before writes, verified delivered bytes and passed git diff checks.
+
+Fresh original full/pilot builds, strict manifest verification, XSD/CLI validation
+and all-token provenance prepare/verify pass. Canonical XML and editing-view bytes
+remain unchanged: 137,554 full / 2,710 pilot tokens. All 27 raw files match upstream
+commit aaed91e57c8e4a8dc9a2383e129ca5e75fe6393d by blob hash and byte length.
+The unfrozen pilot draft proposes 594/1,568/548 calibration/development/test tokens
+and a 1,111-token overlap; two isolated draft actor packs contain that overlap.
+The unannotated actual pilot yields no syntax accuracy/interval and no gold/silver.
+
+A full-size freshly generated synthetic source preserves all 137,554 surface
+tokens through split→explicit V insertion→native acceptance, adds one empty token
+and replays three versions without the live registry. The pinned CLI passes.
+The latest original lineage CLI emits 13,045 ID/hash-only bytes, preserving the
+14 affected split-token joins and sole added empty ID 137555. Its SHA256 is
+bcba7cd6eba8d93cbd85327f7e1adb65c80913b9a40f629492e30fe8c8978304.
+
+Store replay cost is a measured scale-out blocker: the eight-version native-only
+format-2 run reached 12.01s inspect / about868MiB peak; the format-3 typed run
+reached 66.59s inspect / about896MiB peak. A later transaction-local audit reuse
+observed 34.92s, with explicit code hashes and uncontrolled parallel-load caveats.
+Repeated typed-prefix replay still needs an operation-local validation design.
+No persistent cache or weakened recovery checks were introduced.
+
+The editor API trial preserved identities but normalized PROIEL root labels; the
+bridge requires explicit source/output-bound root choices. A later browser trial
+was blocked before UI interaction. Both owned local servers were stopped; the
+exact outside scratch was preserved under repo tmp and removed. No UI usability
+or selected-editor acceptance is claimed. Eight constructed Greek examples are
+provisional review material, not gold or approved linguistic analyses.
+
+## Evidence and carry-forward
+
+See [plan](docs/proiel-gnt-plan.md), [workflow](docs/proiel-workflow.md),
+[scale evidence](docs/proiel-store-scale.md), [input evidence](docs/proiel-input-evidence.md)
+and [editor evaluation](docs/proiel-editor-evaluation.md). Original real-input
+evidence is tmp/proiel-window-final/verification.json. Development-copy evidence
+includes tmp/strict-build-v4, tmp/seed-provenance-{full,pilot}-v3,
+tmp/typed-full-smoke/{report.json,lineage-original.json}, tmp/editor-proof,
+tmp/annotation-task-smoke-v2/tasks and tmp/scale-full-eight-check.
+New supporting Markdown follows the existing repository ignore rule and requires
+explicit review if later staging. Generated corpus and restricted reference
+material remain local scratch, outside committed deliverables.
+
+Carried explicitly: qualified manual/rule/tokenization/crasis/P approval; editor
+UI/native/provenance acceptance; input/training/output rights; frozen pilot/IAA/
+sampling and actual independent annotation/adjudication; annotated/cross-div
+boundaries; external-sidecar rebinding/global coordination; runtime isolation and
+resource scheduling; typed-history scaling. The detailed active list is in todo.md.
+
+
+### Same-window scaling follow-through — verified 2026-11-02
+
+- [x] Remove repeated semantic/prefix reconstruction only for freshly rehashed
+  typed proposal bytes whose every manifest field matches a fully validated
+  approved record in the same locked operation. Preserve all loader/global
+  lineage, pending/rejected historical checks, missing dependencies, caps,
+  candidate reload and final audit-before-HEAD. No persistent cache or format change.
+- [x] Verify **978 Python tests / 863 PROIEL tests** in both checkouts, including
+  approved proof-byte tampering and fully resealed rejected false-ancestry controls;
+  complete independent safety/diff review and full-size synthetic inspection.
+
+Fresh-process inspection of the same unchanged version-3 synthetic store observed
+32.52s before / 21.26s after; exact source hashes, RSS and observational limits are
+in docs/proiel-store-scale.md and development-copy tmp/typed-full-smoke/
+inspect-{before,after}-accepted-reuse.json. This removes the repeated accepted-
+prefix path, while full replay, pending/rejected prefixes and runtime isolation
+remain open scale-out work. Human/domain/legal gates remain unchanged.
