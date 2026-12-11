@@ -17,6 +17,7 @@ NUMBERS = {"sg", "pl", "dual"}
 TENSES = {"pres", "imperf", "fut", "aor", "perf", "plup"}
 VOICES = {"act", "mid", "pass", "mp"}
 MOODS = {"ind", "subj", "opt", "imper", "inf", "part"}
+FEATURE_ALIASES = {"imperat": "imper"}
 PERSONS = {"1st", "2nd", "3rd"}
 DEGREES = {"comp", "superl"}
 
@@ -106,7 +107,7 @@ class Analysis:
 def _features(tokens) -> Dict[str, Tuple[str, ...]]:
     features: Dict[str, Tuple[str, ...]] = {}
     for token in tokens:
-        parts = tuple(token.split("/"))
+        parts = tuple(FEATURE_ALIASES.get(part, part) for part in token.split("/"))
         for name, vocab in CATEGORIES:
             if all(part in vocab for part in parts):
                 merged = tuple(dict.fromkeys(features.get(name, ()) + parts))

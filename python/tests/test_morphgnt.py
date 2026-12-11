@@ -1,4 +1,4 @@
-from morpheus_toolkit.analysis import Analysis
+from morpheus_toolkit.analysis import Analysis, parse_perseus_analyses
 from morpheus_toolkit.morphgnt import parsing_code, pos_code
 
 
@@ -21,6 +21,12 @@ def test_parsing_code_finite_verb():
         features={"person": ("3rd",), "tense": ("aor",), "voice": ("act",), "mood": ("ind",), "number": ("sg",)},
     )
     assert parsing_code(verb) == "3AAI-S--"
+
+
+def test_cruncher_imperative_spelling_preserves_mood():
+    [verb] = parse_perseus_analyses("<NL>V ei)mi/ pres imperat act 3rd sg irreg_mi</NL>")
+    assert verb.mood == ("imper",)
+    assert parsing_code(verb) == "3PAD-S--"
 
 
 def test_parsing_code_participle_and_article():

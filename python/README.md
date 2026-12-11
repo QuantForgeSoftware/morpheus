@@ -597,3 +597,104 @@ selection — and needs selection to run, so caller-supplied `frequencies` or
 ```bash
 cd python && ../.venv/bin/pytest -q
 ```
+
+### Export a Friberg-compatible morphology layer from MorphGNT
+
+From the repository root, run the standalone Python converter with the MorphGNT
+directory and a new output directory. The default is the revised traditional
+profile. Use `--profile innovating` for the revised morphological voice profile.
+
+```sh
+python3 scripts/convert_morphgnt.py ../bibloi/data/morphgnt tmp/friberg-traditional
+python3 scripts/convert_morphgnt.py ../bibloi/data/morphgnt tmp/friberg-innovating --profile innovating
+```
+
+The converter uses the seven source columns and explicit Greek grammar rules.
+`annotations.jsonl` has one row per source token, with a stable verse ordinal,
+the source columns and original line, inferred features, rule IDs, and review
+flags. A `base_tag` is the candidate simple tag. A `contextual_tag`, when present,
+represents a construction such as a headless article, periphrasis, or a
+form with a separate function. Both can carry review flags.
+`needs-tag-review.jsonl` lists source tokens with neither candidate.
+`coverage.json` reports the two kinds of candidates, the leading lemmas in
+the remaining queue, and the assigned and unassigned counts for each major
+contextual feature. Review flag totals can overlap.
+
+Passage analysis follows uninterrupted constructions across verse and
+chapter references within each book. Specific comma-delimited constructions
+admit links across the boundary. The pass proposes adjective roles, article
+scope, prepositional case, relative links, conjunction relations, and
+participle controllers. The article rules include numbered subjects with a
+shared overt head. The participle rules cover selected perception and
+oblique-object constructions, overt-subject genitive absolutes, and
+coordination with an established controller. Each contextual link identifies
+its supporting tokens in `context`. Rule counts appear under `contextual_candidates`
+and link distances under `cross_verse_candidates` and
+`long_range_candidates_within_verse`.
+
+Conjunction candidates use explicit Greek evidence such as paired constituents,
+selected clauses, temporal framing, or a bounded inference from an earlier
+assertion. Unresolved connectors can still carry `discourse_cue` or
+`discourse_scope` evidence. The conjunction totals appear under
+`contextual_coverage.conjunctive_type`.
+
+The passage pass uses surrounding Greek within a book for καί, δέ, ὅτι,
+ἀλλά, οὖν, ὡς, and γάρ.
+It follows explicitly linked comparisons, speech turns, citations, and
+temporal frames through editorial punctuation. For a narrative resumption,
+it can use a repeated predicate pair, an earlier named topic, or a place
+name and its region elsewhere in the same book. Each candidate records
+the Greek token IDs that establish the relation.
+To include editorial paragraph boundaries, pass the directory of official
+SBLGNT per-book text XML. Paragraph starts are aligned by complete verse
+word sequence. The output records paragraph crossings in the conjunction
+evidence and summarizes them in `cross_paragraph_candidates`.
+
+For the remaining ἀλλά, οὖν, ὡς, and γάρ tokens, a follow-up pass uses
+explicit Greek witnesses within the same book. It checks aligned contrasts,
+resumed actions and speech turns, overt comparisons and dependent clauses,
+and grounds for a preceding assertion. It assigns `CH`, `CC`, or `CS` as
+appropriate and preserves earlier candidates. Paragraph XML adds boundary
+metadata to these candidates. The Greek evidence and candidate tags are
+also available in a run from MorphGNT alone.
+
+```sh
+python3 scripts/convert_morphgnt.py ../bibloi/data/morphgnt tmp/friberg-passage \
+  --paragraph-xml /path/to/SBLGNT/data/sblgnt/xml
+```
+
+Traditional nonactive voice uses positive evidence from selected reference
+paradigms or a same-series active witness in MorphGNT, with sense and voice
+review flags where appropriate. The innovating profile uses the source
+middle/passive morphology and may propose a citation form when MorphGNT
+attests a unique present infinitive. The annotation outputs are candidates
+for review. Use the source columns when examining alternate forms or analyses.
+
+The independent audits run separately from the converter. The form audit
+uses the installed Python toolkit and a built Morpheus `bin/cruncher` with
+`stemlib`. Its default scope is finite verbs. The additional scopes are
+`--scope nonfinite` and `--scope nominal`.
+
+```sh
+python3 scripts/audit_morphgnt_forms.py ../bibloi/data/morphgnt --review-tsv tmp/finite-review.tsv
+python3 scripts/audit_morphgnt_structure.py tmp/friberg-traditional/annotations.jsonl /path/to/macula-lowfat --hints-jsonl tmp/structure-hints.jsonl --disagreements-jsonl tmp/structure-review.jsonl
+```
+
+The structure audit accepts the separately supplied MACULA Greek SBLGNT
+Lowfat syntax, requires an exact normalized Greek token match for each
+verse, and reports structural checks and optional review evidence. The
+converter requires only MorphGNT.
+
+The citation audit uses the stem dictionary and `bin/gener`, then checks
+proposals with `bin/cruncher`. Its output lists unique and competing
+infinitives for review. The apparatus audit uses the separate official
+SBLGNT Greek text and apparatus XML to identify editorial spelling and
+word-division alternatives.
+
+```sh
+python3 scripts/audit_morphgnt_citations.py tmp/friberg-innovating/annotations.jsonl tmp/citation-review.jsonl
+python3 scripts/audit_morphgnt_apparatus.py tmp/friberg-traditional/annotations.jsonl /path/to/SBLGNT tmp/editorial-review.jsonl
+```
+
+See [additional-analysis.md](../additional-analysis.md) for the grammar
+rules, coverage, and remaining review decisions.
