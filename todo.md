@@ -6,8 +6,8 @@ input, parity-proven), B8-lite measured and carried (MLP +0.21pp held-out — be
 ship gate; features, not capacity, are the next lever), and 19.5 refreshed the CSNTM
 demo and drafted the outreach email. **Round 13 is open, not done.** Do not send
 13.2 on the Round 19.5 draft — it led with accented-text accuracy and cited
-PapyGreek as if it were NT-manuscript performance. The corrected draft is
-[`docs/csntm-outreach.md`](docs/csntm-outreach.md) (revised 2026-10-17 for the
+PapyGreek as if it were NT-manuscript performance. The corrected local draft is
+`docs/csntm-outreach.md` (revised 2026-10-17 for the
 shipped aligner); sending is still the user's action. **Round 20** (NT
 passage-constrained analysis) is **complete** (record in
 [completed.md](completed.md)): `morpheus-toolkit align` ships, and the CSNTM

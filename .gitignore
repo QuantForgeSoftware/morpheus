@@ -1,6 +1,12 @@
 # output files
 *.o
 *.a
+/stemlib/Greek/oddfile
+/stemlib/Latin/oddfile
+
+# macOS filesystem metadata
+.DS_Store
+._*
 
 # stemlib build helpers (compiled from stemsrc/*.c by stemlib/Greek/makefile;
 # kept out of the tree so `make clean` + rebuild never dirties git status)
@@ -17,9 +23,12 @@ src/anal/cruncher
 src/anal/deverbal
 src/anal/findbase
 src/anal/gkconvert
+src/anal/lcnt
 src/anal/pname
+src/anal/proclems
 src/gener/checkstype
 src/gener/do_conj
+src/gener/genstem
 src/gener/gener
 src/gkdict/combitype
 src/gkdict/conj1
@@ -30,25 +39,53 @@ src/gkdict/indexnoms
 src/gkdict/indexvbs
 src/gkdict/latnom
 src/gkdict/latvb
+src/gkdict/newlats
 src/gkdict/newlems
 src/gkdict/newlems2
 src/gkdict/setquant
 src/gkdict/splitlat
 src/gkdict/splitlems
+src/gkdict/xx
 src/gkends/buildderiv
 src/gkends/buildend
 src/gkends/buildword
 src/gkends/indderivtables
 src/gkends/indendtables
+src/morphlib/betasort
+src/morphlib/printcodes
+src/morphlib/testkey
 
 # local working files (corpus comparisons, reports)
 tmp/
+/stemlib/Greek/stemsrc/diod.failed
+/stemlib/Greek/stemsrc/diod.lc.failed
+/stemlib/Greek/stemsrc/tmp
+/stemlib/Greek/stemsrc/tmp.paus
+
+# Superseded source copies and backups kept locally
+/src/anal/Copy of checkstring.c
+/src/anal/Copy of checkstring.proto.h
+/src/includes/old gkstring.h
+/src/morphlib/Copy of beta2smarta.c
+/src/morphlib/Copy of beta2smarta.proto.h
+/stemlib/Greek/nom32.thuc.2
+/stemlib/Greek/rule_files/conseuph.old
+/stemlib/Greek/rule_files/raw_prev.bak
+/stemlib/Greek/rule_files/vowcontr.old
+/stemlib/Greek/stemsrc/old.nom.irreg
+/stemlib/Greek/stemsrc/old.vbs.irreg
+/stemlib/Latin/stemsrc/old.vbs.latin
 
 # python toolkit
 .venv/
 __pycache__/
-*.pyc
+*.py[cod]
 *.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+.coverage.*
 
 # packaging outputs
 dist/
